@@ -18,11 +18,13 @@
 #define CUI_LINE CUI_RGB(0x2a, 0x34, 0x55)
 #define CUI_CHARGE CUI_RGB(0x3d, 0xdc, 0x6a)
 
-#define CARDUI_VERSION "v2.2"
+#define CARDUI_VERSION "v2.4"
 
 namespace cardui {
 // Sets the global Launcher colours to the CardUI palette (used by list/menu screens).
 void applyTheme();
+// Background task: charge guess + WiFi signal every 2 s, green LED while on external power.
+void startStatusTask();
 // Boot chooser. Returns true when the user picks RESUME (boot the current app),
 // false for LAUNCHER. Returns false at once when there is no app to resume.
 bool bootMenu();

@@ -331,6 +331,7 @@ void setup() {
     RAM_LOG("after-getConfigs");
 #ifdef CARDUI
     cardui::applyTheme();
+    cardui::startStatusTask();
 #endif
 
     launcherInputLockInit();

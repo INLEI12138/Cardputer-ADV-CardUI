@@ -22,7 +22,8 @@
 - **手机式主屏**：每页 4×2 个图标，`,` `/` 左右移动，到边缘自动翻页；`;` `.` 上下移动；翻页、光标和打开应用都有过渡动画。
 - **第 1 页是系统功能**，每个都有专属图标：SD、OTA、WIFI、WEBUI、USB、PARTS、SETTINGS、POWER。
 - **APPS 页放已安装的应用**，用通用图标：底色由名字算出来，中间写两个首字母，不需要为每个应用准备图片。按 Enter 打开原版的应用菜单（启动 / 重命名 / 备份 / 删除）。
-- **状态栏**：连上 WiFi 才显示 WiFi 图标；充电时电池里面变绿。
+- **状态栏**：连上 WiFi 时显示 4 格信号，按信号强度亮起对应格数；不再显示电池（这块板子读不到真实的充电状态，电量百分比也不准）。
+- **充电指示**：检测到外接电源时，机身 RGB 灯亮绿色（需要屏幕背光开着；用充电头时顶部开关要打开）。
 - **WiFi**：先列出扫描到的网络再连接，保存过密码的网络带 `*`；连接失败时可以直接改密码（Change Password）。
 - 子菜单统一换成深蓝底、蓝色圆角高亮的样式。
 
@@ -35,7 +36,7 @@
 | `` ` `` / Del | 返回 |
 
 ### 刷机
-`firmware/CardUI-Launcher-v2.2-cardputer.bin` 是合并好的完整固件，用网页刷机工具或 M5Burner 从 **0x0** 烧录。
+`firmware/CardUI-Launcher-v2.4-cardputer.bin` 是合并好的完整固件，用网页刷机工具或 M5Burner 从 **0x0** 烧录。
 如果设备黑屏或进不去，按住 G0 键插上 USB 线进入下载模式，再重新刷一次。
 
 ### 编译
@@ -72,7 +73,8 @@ CardUI 的代码全部包在 `#ifdef CARDUI` 里，用原来的 `m5stack-cardput
 - **Phone-style home screen** — 4×2 icons per page. `,` `/` move left/right and turn the page at the edges; `;` `.` move up/down. Page turns, the cursor and opening an app are all animated.
 - **Page 1 holds the system functions**, each with its own icon: SD, OTA, WIFI, WEBUI, USB, PARTS, SETTINGS, POWER.
 - **APPS pages list the installed apps** with a generic icon: the colour comes from the app name and the tile shows two initials, so no artwork is needed per app. Enter opens Launcher's app menu (launch / rename / backup / delete).
-- **Status bar** — the WiFi icon only appears while connected; the battery fill turns green while charging.
+- **Status bar** — four WiFi signal bars while connected, lit by signal strength. No battery readout: this board cannot read its charge state and the voltage-based percentage was misleading.
+- **Charge light** — the RGB LED turns green while external power is detected (needs the backlight on; with a wall charger the top switch must be on).
 - **WiFi** — always lists the scanned networks before connecting (saved ones are marked `*`); after a failed connection you can fix the password with Change Password.
 - List menus use the same navy theme with a blue rounded highlight.
 
@@ -85,7 +87,7 @@ CardUI 的代码全部包在 `#ifdef CARDUI` 里，用原来的 `m5stack-cardput
 | `` ` `` / Del | Back |
 
 ### Flashing
-`firmware/CardUI-Launcher-v2.2-cardputer.bin` is a merged full image. Flash it at **0x0** with a web flasher or M5Burner.
+`firmware/CardUI-Launcher-v2.4-cardputer.bin` is a merged full image. Flash it at **0x0** with a web flasher or M5Burner.
 If the screen stays dark, hold G0 while plugging in USB to enter download mode and flash again.
 
 ### Building

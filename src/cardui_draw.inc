@@ -87,9 +87,7 @@ struct RectF {
 static int curPage = 0;
 static int curIdx = 0;
 static bool cameBack = false; // an action just returned: play the close animation
-static int lastBat = -1;
-static bool lastChg = false;
-static bool lastWifi = false;
+static int lastBars = 0; // WiFi signal bars: 0 = not connected, 1..4 = strength
 
 // ---------------------------------------------------------------- primitives
 template <class G> static void rrect(G &g, int x, int y, int w, int h, int r, uint16_t c) {
@@ -273,27 +271,25 @@ template <class G> static void background(G &g) {
     g.fillRectVGradient(0, 0, tftWidth, tftHeight, CUI_BG_TOP, CUI_BG_BOT);
 }
 
+// Map a WiFi RSSI (dBm) to 1..4 signal bars.
+static int barsFromRssi(int rssi) {
+    if (rssi >= -55) return 4;
+    if (rssi >= -67) return 3;
+    if (rssi >= -78) return 2;
+    return 1;
+}
+
 template <class G> static void statusBar(G &g, const String &title) {
     text(g, title, 4, 2, C_WHITE, 1, 0, true);
-    const int bx = tftWidth - 18;
-    uint16_t bc = C_WHITE;
-    // battery
-    g.fillRect(bx, 2, 13, 1, bc);
-    g.fillRect(bx, 8, 13, 1, bc);
-    g.fillRect(bx, 2, 1, 7, bc);
-    g.fillRect(bx + 12, 2, 1, 7, bc);
-    g.fillRect(bx + 13, 4, 2, 3, bc);
-    int bat = lastBat < 0 ? 0 : lastBat;
-    int fw = (9 * bat + 50) / 100;
-    if (fw < 1 && bat > 0) fw = 1;
-    g.fillRect(bx + 2, 4, fw, 3, lastChg ? CUI_CHARGE : bc);
-    if (lastBat > 0) text(g, String(lastBat) + "%", bx - 3, 2, C_WHITE, 1, 2, true);
-    // wifi, only when connected
-    if (lastWifi) {
-        int wx = bx - 37;
-        wedgeRing(g, wx, 9, 6, 7, C_WHITE);
-        wedgeRing(g, wx, 9, 2, 3, C_WHITE);
-        g.fillRect(wx, 8, 1, 2, C_WHITE);
+    // WiFi signal bars, only while connected: solid = signal, dim = missing strength.
+    if (lastBars > 0) {
+        const uint16_t dim = CUI_RGB(0x4a, 0x5a, 0x96);
+        const int bw = 3, gap = 1, base = 10;
+        int x = tftWidth - 4 - (4 * bw + 3 * gap);
+        for (int i = 0; i < 4; ++i) {
+            int h = 3 + i * 2; // 3, 5, 7, 9 px
+            g.fillRect(x + i * (bw + gap), base - h + 1, bw, h, i < lastBars ? C_WHITE : dim);
+        }
     }
 }
 

@@ -26,6 +26,8 @@
 #include "settings.h"
 #include "utils.h"
 #include "webInterface.h"
+#include <esp_system.h>
+#include <esp_wifi.h>
 #include <functional>
 #include <math.h>
 #include <vector>
@@ -77,14 +79,58 @@ static void renderHome(float off, const RectF &cur, bool showCursor = true) {
 static float easeOut(float t) { return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t); }
 
 // ---------------------------------------------------------------- status polling
+// ---------------------------------------------------------------- power status + LED
+// One background task owns the charge guess and the WiFi signal reading (isCharging() keeps
+// state between calls, so it must have a single caller). It refreshes the cached
+// values every 2 s, wherever the user is - also inside SD, OTA or settings screens -
+// and lights the Stamp's RGB LED green while external power is detected.
+//
+// Stamp-S3A (Cardputer ADV): WS2812 data on GPIO21; its power rides on GPIO38, the
+// LCD backlight line, so the LED is only lit while the screen backlight is on.
+#define CUI_LED_PIN 21
+static volatile bool sChg = false;
+static volatile int sBars = 0;
+
+static void ledSet(bool on) { rgbLedWrite(CUI_LED_PIN, 0, on ? 60 : 0, 0); }
+
+static int wifiBars() {
+    if (!launcherWifiIsConnected()) return 0;
+    wifi_ap_record_t ap;
+    if (esp_wifi_sta_get_ap_info(&ap) != ESP_OK) return 1;
+    return barsFromRssi(ap.rssi);
+}
+
+static void statusTask(void *) {
+    bool ledOn = false;
+    uint8_t refresh = 0;
+    for (;;) {
+        sChg = isCharging();
+        sBars = wifiBars();
+        // Re-send now and then too: the LED loses its colour whenever the backlight
+        // (its power) has been switched off.
+        if (sChg != ledOn || ++refresh >= 5) {
+            ledOn = sChg;
+            refresh = 0;
+            ledSet(ledOn);
+        }
+        vTaskDelay(pdMS_TO_TICKS(2000));
+    }
+}
+
+void startStatusTask() {
+    static bool started = false;
+    if (started) return;
+    started = true;
+    ledSet(false);
+    // An app booted from here must not inherit a lit LED.
+    esp_register_shutdown_handler([]() { rgbLedWrite(CUI_LED_PIN, 0, 0, 0); });
+    xTaskCreate(statusTask, "CardUIStatus", 3072, nullptr, 1, nullptr);
+}
+
 static bool pollStatus() {
-    int bat = getBattery();
-    bool chg = isCharging();
-    bool wifi = launcherWifiIsConnected();
-    bool changed = bat != lastBat || chg != lastChg || wifi != lastWifi;
-    lastBat = bat;
-    lastChg = chg;
-    lastWifi = wifi;
+    int bars = sBars;
+    bool changed = bars != lastBars;
+    lastBars = bars;
     return changed;
 }
 
